@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Кинотеатр</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 14px system-ui; margin: 0; padding: 16px; background: #14151a; color: #eee; }
+  .bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  input, button, select { padding: 8px 12px; border-radius: 8px; border: 1px solid #333; background: #1d1f27; color: #eee; font: inherit; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { background: #2a2d38; }
+  button:disabled { opacity: .5; cursor: default; }
+  .primary { background: #6C5CE7; border-color: #6C5CE7; }
+  .primary:hover:not(:disabled) { background: #7d6ef0; }
+  .danger { background: #c0392b; border-color: #c0392b; }
+  .danger:hover:not(:disabled) { background: #d44; }
+  .random { background: #8e44ad; border-color: #8e44ad; }
+  .random:hover:not(:disabled) { background: #9b59b6; }
+  .scan { background: #27ae60; border-color: #27ae60; }
+  .scan:hover:not(:disabled) { background: #2ecc71; }
+  .pause { background: #f39c12; border-color: #f39c12; }
+  .pause:hover:not(:disabled) { background: #f1c40f; }
+  .seek { background: #2980b9; border-color: #2980b9; }
+  .seek:hover:not(:disabled) { background: #3498db; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tabs button.active { background: #6C5CE7; border-color: #6C5CE7; }
+  .tab-content { display: block; }
+  .tab-content.hidden { display: none; }
+
+  .year-filter { display: flex; gap: 4px; align-items: center; }
+  .year-filter input { width: 80px; }
+  .year-filter span { opacity: 0.6; }
+
+  .progress-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .progress-bar { flex: 1; height: 6px; background: #262933; border-radius: 3px; overflow: hidden; }
+  .progress-bar > div { height: 100%; width: 0; background: #6C5CE7; transition: width .3s; }
+
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+
+  .card { background: #1d1f27; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; height: 100%; position: relative; }
+  .poster-wrap { width: 100%; aspect-ratio: 2/3; background: #111; position: relative; flex-shrink: 0; }
+  .poster { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40px; opacity: 0.3; }
+  .info-btn { position: absolute; top: 4px; right: 4px; z-index: 10; padding: 2px 6px; font-size: 14px; background: rgba(0,0,0,0.6); border: none; border-radius: 4px; color: #fff; cursor: pointer; }
+  .info-btn:hover { background: rgba(0,0,0,0.8); }
+  .t { padding: 6px; font-size: 11px; line-height: 1.3; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word; }
+  .a { display: flex; gap: 2px; padding: 0 4px 4px; flex-shrink: 0; }
+  .a button { flex: 1 1 0; min-width: 0; font-size: 12px; padding: 4px 1px; line-height: 1; white-space: nowrap; overflow: hidden; }
+
+  .status { opacity: .7; margin-bottom: 8px; min-height: 18px; }
+  .pager { display: flex; gap: 6px; align-items: center; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+  .pager button { padding: 8px 16px; }
+  .pager .info { opacity: .7; padding: 0 8px; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #2a2d38; padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10001; }
+  .toast.show { opacity: 1; }
+  .empty { opacity: .5; padding: 24px; text-align: center; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 10002; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: #1d1f27; border-radius: 12px; padding: 20px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; position: relative; }
+  .modal h2 { margin: 0 0 12px; font-size: 18px; }
+  .modal .close { position: absolute; top: 10px; right: 14px; font-size: 22px; cursor: pointer; background: none; border: none; color: #eee; }
+  .modal .field { margin-bottom: 8px; }
+  .modal .field .label { opacity: 0.6; font-size: 12px; }
+  .modal .field .value { font-size: 14px; }
+  .modal .desc { margin-top: 12px; font-size: 13px; line-height: 1.5; opacity: 0.9; }
+  .modal .audio-list { margin-top: 12px; padding-top: 12px; border-top: 1px solid #333; }
+  .modal .audio-list .title { opacity: 0.6; font-size: 12px; margin-bottom: 6px; }
+  .modal .audio-list button { display: block; width: 100%; text-align: left; margin-bottom: 4px; font-size: 13px; }
+
+  .res-item, .tv-item { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid #333; flex-wrap: wrap; }
+  .res-item .path { flex: 1; font-family: monospace; font-size: 12px; word-break: break-all; }
+  .res-item .pw { font-family: monospace; font-size: 12px; }
+  .tv-item .name { flex: 1; }
+  .tv-item .url { font-family: monospace; font-size: 11px; opacity: 0.7; word-break: break-all; }
+  .tv-item.active { background: #1f2a1f; border-left: 3px solid #27ae60; }
+  .badge-active { background: #27ae60; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+  .eye { position: relative; display: inline-block; }
+  .eye input { padding-right: 34px; }
+  .eye button { position: absolute; right: 2px; top: 2px; padding: 6px 8px; border: none; background: transparent; }
+  h3 { margin-top: 0; }
+  h4 { margin: 16px 0 8px; opacity: .8; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <button data-tab="movies" class="active">Фильмы</button>
+  <button data-tab="resources">Ресурсы</button>
+</div>
+
+<!-- Вкладка Фильмы -->
+<div id="tab-movies" class="tab-content">
+  <div class="bar">
+    <input id="q" placeholder="Найти..." style="flex:1;min-width:200px">
+    <select id="genre" style="width:150px">
+      <option value="">Жанр — все</option>
+      <option value="комедия">комедия</option>
+      <option value="драма">драма</option>
+      <option value="боевик">боевик</option>
+      <option value="фантастика">фантастика</option>
+      <option value="ужасы">ужасы</option>
+      <option value="триллер">триллер</option>
+      <option value="мелодрама">мелодрама</option>
+      <option value="детектив">детектив</option>
+      <option value="приключения">приключения</option>
+      <option value="фэнтези">фэнтези</option>
+      <option value="мультфильм">мультфильм</option>
+      <option value="криминал">криминал</option>
+      <option value="военный">военный</option>
+      <option value="история">история</option>
+      <option value="музыка">музыка</option>
+      <option value="спорт">спорт</option>
+      <option value="документальный">документальный</option>
+      <option value="короткометражка">короткометражка</option>
+    </select>
+    <select id="sort" style="width:160px">
+      <option value="title_asc">А → Я</option>
+      <option value="title_desc">Я → А</option>
+      <option value="year_desc">Год: новые → старые</option>
+      <option value="year_asc">Год: старые → новые</option>
+      <option value="size_desc">Размер: большие → маленькие</option>
+      <option value="size_asc">Размер: маленькие → большие</option>
+    </select>
+    <span class="year-filter">
+      <span>Год от:</span>
+      <input id="year_from" type="number" placeholder="1990" min="1900" max="2030">
+      <span>до:</span>
+      <input id="year_to" type="number" placeholder="2026" min="1900" max="2030">
+    </span>
+    <button id="btn-apply" class="primary">Применить</button>
+    <button id="btn-reset">Сброс</button>
+    <button id="btn-refresh">Обновить</button>
+    <button id="btn-random" class="random" title="Случайный фильм на ТВ">🎲</button>
+  </div>
+
+  <div class="bar">
+    <button id="btn-pause" class="pause" title="Пауза">⏸</button>
+    <button id="btn-stop" class="danger" title="Стоп">⏹</button>
+    <button id="btn-seek-back-10" class="seek" title="−10 секунд">⏪10с</button>
+    <button id="btn-seek-fwd-10" class="seek" title="+10 секунд">10с⏩</button>
+    <button id="btn-seek-back-60" class="seek" title="−1 минута">⏪1м</button>
+    <button id="btn-seek-fwd-60" class="seek" title="+1 минута">1м⏩</button>
+    <button id="btn-position" class="seek" title="Показать позицию">📍 Позиция</button>
+  </div>
+
+  <div id="progress-wrap" class="progress-wrap hidden">
+    <span id="progress-text" style="font-size:12px;opacity:.7">…</span>
+    <div class="progress-bar"><div id="progress-fill"></div></div>
+  </div>
+
+  <div id="status" class="status"></div>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty" style="display:none">Ничего не найдено.</div>
+
+  <div id="pager" class="pager" style="display:none">
+    <button id="prev">← Назад</button>
+    <span class="info" id="pageinfo"></span>
+    <button id="next">Вперёд →</button>
+  </div>
+</div>
+
+<!-- Вкладка Ресурсы -->
+<div id="tab-resources" class="tab-content hidden">
+  <h3>Телевизор</h3>
+  <div class="bar">
+    <button id="btn-discover" class="primary">🔍 Найти телевизоры</button>
+    <span id="discover-status" style="opacity:0.7"></span>
+  </div>
+  <div class="bar" style="margin-top:-4px">
+    <input id="probe-ip" placeholder="IP вручную (напр. 192.168.88.52)" style="width:240px">
+    <button id="btn-probe" class="primary">🔎 Проверить по IP</button>
+    <span id="probe-status" style="opacity:0.7"></span>
+  </div>
+  <div id="tvlist"></div>
+
+  <h4>Сохранённые профили</h4>
+  <div id="profilelist"></div>
+  <div class="bar" style="margin-top:8px">
+    <button id="btn-save-profile">💾 Сохранить текущий как профиль</button>
+  </div>
+
+  <h3 style="margin-top:24px">Добавить папку</h3>
+  <div class="bar">
+    <input id="rpath" placeholder="C:\Movies или \\192.168.88.51\Video" style="flex:1;min-width:300px">
+    <input id="ruser" placeholder="Логин" style="width:120px">
+    <span class="eye">
+      <input id="rpass" type="password" placeholder="Пароль" style="width:160px">
+      <button id="eye" title="Показать пароль">👁</button>
+    </span>
+    <button id="btn-add-resource" class="primary">Добавить</button>
+  </div>
+  <h4>Список ресурсов</h4>
+  <div id="reslist"></div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- Модалка: информация о фильме -->
+<div id="modal" class="modal-overlay">
+  <div class="modal">
+    <button class="close" id="modal-close">✕</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<!-- Модалка: ввод имени (замена prompt) -->
+<div id="prompt-modal" class="modal-overlay">
+  <div class="modal" style="max-width:420px">
+    <h2 id="prompt-title">Введите имя</h2>
+    <input id="prompt-input" placeholder="Имя профиля" style="width:100%;margin-bottom:12px">
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button id="prompt-cancel">Отмена</button>
+      <button id="prompt-ok" class="primary">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка: подтверждение (замена confirm) -->
+<div id="confirm-modal" class="modal-overlay">
+  <div class="modal" style="max-width:420px">
+    <h2 id="confirm-title">Подтвердить</h2>
+    <p id="confirm-text" style="margin-bottom:16px"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button id="confirm-no">Отмена</button>
+      <button id="confirm-yes" class="danger">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const D = window.dewiar || {};
+let offset = 0, limit = 14, lastQuery = "", total = 0, loading = false;
+let sortMode = "title_asc", yearFrom = null, yearTo = null, genreFilter = "";
+let scanPollTimer = null;
+let searchTimer = null;
+
+const grid = document.getElementById("grid");
+const statusEl = document.getElementById("status");
+const empty = document.getElementById("empty");
+const pager = document.getElementById("pager");
+const pageinfo = document.getElementById("pageinfo");
+const toastEl = document.getElementById("toast");
+const modal = document.getElementById("modal");
+const modalContent = document.getElementById("modal-content");
+const progressWrap = document.getElementById("progress-wrap");
+const progressText = document.getElementById("progress-text");
+const progressFill = document.getElementById("progress-fill");
+
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  setTimeout(() => toastEl.classList.remove("show"), 2500);
+}
+
+async function call(name, args) {
+  let r = await D.run(name, args || {});
+  if (!r.ok) throw new Error(r.error);
+  let data = r.data;
+  if (data == null && r.text) data = JSON.parse(r.text);
+  return data;
+}
+
+// === Модалки вместо prompt/confirm (в webview они часто заблокированы) ===
+function askText(title, defaultValue) {
+  return new Promise((resolve) => {
+    const m = document.getElementById("prompt-modal");
+    const t = document.getElementById("prompt-title");
+    const inp = document.getElementById("prompt-input");
+    const ok = document.getElementById("prompt-ok");
+    const cancel = document.getElementById("prompt-cancel");
+    t.textContent = title;
+    inp.value = defaultValue || "";
+    m.classList.add("show");
+    setTimeout(() => inp.focus(), 50);
+    const done = (val) => {
+      m.classList.remove("show");
+      ok.onclick = null; cancel.onclick = null; inp.onkeydown = null;
+      resolve(val);
+    };
+    ok.onclick = () => done(inp.value.trim() || null);
+    cancel.onclick = () => done(null);
+    inp.onkeydown = (e) => {
+      if (e.key === "Enter") done(inp.value.trim() || null);
+      if (e.key === "Escape") done(null);
+    };
+  });
+}
+
+function askConfirm(title, text) {
+  return new Promise((resolve) => {
+    const m = document.getElementById("confirm-modal");
+    document.getElementById("confirm-title").textContent = title;
+    document.getElementById("confirm-text").textContent = text;
+    m.classList.add("show");
+    const yes = document.getElementById("confirm-yes");
+    const no = document.getElementById("confirm-no");
+    const done = (v) => {
+      m.classList.remove("show");
+      yes.onclick = null; no.onclick = null;
+      resolve(v);
+    };
+    yes.onclick = () => done(true);
+    no.onclick = () => done(false);
+  });
+}
+
+document.querySelectorAll(".tabs button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".tab-content").forEach(tc => tc.classList.add("hidden"));
+    document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
+    if (btn.dataset.tab === "resources") { loadResources(); loadCurrentTv(); }
+  };
+});
+
+async function loadMovies(goToOffset) {
+  if (loading) return;
+  loading = true;
+  if (goToOffset != null) offset = goToOffset;
+
+  grid.innerHTML = "";
+  empty.style.display = "none";
+  statusEl.textContent = "Загрузка...";
+
+  let data;
+  try {
+    data = await call("list_movies", {
+      query: lastQuery, offset, limit, sort: sortMode,
+      year_from: yearFrom, year_to: yearTo, genre: genreFilter
+    });
+  } catch (e) {
+    statusEl.textContent = "Ошибка: " + e.message;
+    loading = false;
+    return;
+  }
+
+  total = data.total || 0;
+  const items = data.items || [];
+  const curPage = Math.floor(offset / limit) + 1;
+  const pages = Math.max(1, Math.ceil(total / limit));
+  statusEl.textContent = `Всего: ${total} | Стр. ${curPage} из ${pages} | На странице: ${items.length}`;
+  empty.style.display = total === 0 ? "block" : "none";
+
+  grid.innerHTML = "";
+
+  items.forEach(m => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.id = m.id;
+    card.innerHTML = `
+      <div class="poster-wrap">
+        <div class="fallback">🎞</div>
+        <img class="poster" loading="lazy">
+        <button class="info-btn" data-id="${m.id}" title="Информация о фильме">ℹ️</button>
+      </div>
+      <div class="t">${escapeHtml(m.title)}</div>
+      <div class="a">
+        <button data-id="${m.id}" data-action="tv" title="На телевизор">📺</button>
+        <button data-id="${m.id}" data-action="tvt" title="С транскодингом">⚙</button>
+        <button data-id="${m.id}" data-action="loc" title="Локально">💻</button>
+        <button data-id="${m.id}" data-action="cover" title="Загрузить обложку">🖼</button>
+      </div>
+    `;
+    grid.appendChild(card);
+
+    call("get_poster", { movie_id: m.id }).then(p => {
+      if (p && p.poster_b64) {
+        const img = card.querySelector(".poster");
+        const fb = card.querySelector(".fallback");
+        img.src = p.poster_b64;
+        img.style.display = "block";
+        if (fb) fb.style.display = "none";
+      }
+    }).catch(() => {});
+  });
+
+  pager.style.display = total <= limit ? "none" : "flex";
+  pageinfo.textContent = `Стр. ${curPage} из ${pages}`;
+  document.getElementById("prev").disabled = curPage <= 1;
+  document.getElementById("next").disabled = curPage >= pages;
+
+  loading = false;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+async function showMovieInfo(movieId) {
+  modalContent.innerHTML = "<p>Загрузка...</p>";
+  modal.classList.add("show");
+  try {
+    const [infoRes, audioRes] = await Promise.all([
+      call("get_movie_info", { movie_id: movieId }).catch(e => ({ok: false, error: e.message})),
+      call("get_audio_streams", { movie_id: movieId }).catch(e => ({ok: false, error: e.message}))
+    ]);
+
+    let html = "";
+    if (infoRes.ok && infoRes.info) {
+      const info = infoRes.info;
+      const countries = (info.countries || []).map(c => c.country).join(", ");
+      const genres = (info.genres || []).map(g => g.genre).join(", ");
+      const directors = (info.directors || []).map(d => d.nameRu || d.nameEn).join(", ");
+      const year = info.year || "—";
+      const rating = info.ratingKinopoisk ? `★ ${info.ratingKinopoisk}` : "—";
+      const desc = info.description || "Описание отсутствует.";
+      html += `
+        <h2>${escapeHtml(info.nameRu || info.nameOriginal || "Без названия")} ${year !== "—" ? `(${year})` : ""}</h2>
+        <div class="field"><span class="label">Рейтинг Кинопоиска:</span> <span class="value">${rating}</span></div>
+        ${countries ? `<div class="field"><span class="label">Страна:</span> <span class="value">${escapeHtml(countries)}</span></div>` : ""}
+        ${genres ? `<div class="field"><span class="label">Жанр:</span> <span class="value">${escapeHtml(genres)}</span></div>` : ""}
+        ${directors ? `<div class="field"><span class="label">Режиссёр:</span> <span class="value">${escapeHtml(directors)}</span></div>` : ""}
+        <div class="desc">${escapeHtml(desc)}</div>
+      `;
+    } else {
+      html += `<p style="color:#e74c3c">Информация с Кинопоиска недоступна: ${escapeHtml(infoRes.error || "ошибка")}</p>`;
+    }
+
+    if (audioRes.ok && audioRes.streams && audioRes.streams.length > 0) {
+      html += `<div class="audio-list"><div class="title">Аудиодорожки (${audioRes.streams.length})</div>`;
+      audioRes.streams.forEach((s, idx) => {
+        const codec = s.codec_name || "?";
+        const ch = s.channels ? `${s.channels} кан.` : "";
+        const lang = (s.tags && s.tags.language) ? ` [${s.tags.language}]` : "";
+        html += `<button data-idx="${idx}" class="play-audio" data-movie="${movieId}">▶ Дорожка ${idx} — ${escapeHtml(codec)} ${ch}${escapeHtml(lang)}</button>`;
+      });
+      html += `</div>`;
+    } else if (audioRes.ok) {
+      html += `<div class="audio-list"><div class="title">Аудиодорожки</div><p style="opacity:0.6">Не удалось определить (ffprobe не вернул данные).</p></div>`;
+    }
+
+    modalContent.innerHTML = html;
+
+    modalContent.querySelectorAll(".play-audio").forEach(btn => {
+      btn.onclick = async () => {
+        const mid = btn.dataset.movie;
+        const audioIdx = parseInt(btn.dataset.idx);
+        modal.classList.remove("show");
+        toast(`Включаю дорожку ${audioIdx}…`);
+        try {
+          const r = await call("play_on_tv", { movie_id: mid, transcode: true, audio_index: audioIdx });
+          if (r.ok) {
+            if (r.resumed_at) toast(`Продолжаю с ${r.resumed_at} (дорожка ${audioIdx})`);
+            else toast(`Играет на ТВ (дорожка ${audioIdx})`);
+          } else toast(`Ошибка ТВ (${r.st1}/${r.st2})`);
+        } catch (e) {
+          toast("Ошибка: " + e.message);
+        }
+      };
+    });
+  } catch (e) {
+    modalContent.innerHTML = `<p style="color:#e74c3c">Ошибка: ${escapeHtml(e.message)}</p>`;
+  }
+}
+
+document.getElementById("modal-close").onclick = () => modal.classList.remove("show");
+modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("show"); });
+
+grid.addEventListener("click", async (e) => {
+  const infoBtn = e.target.closest(".info-btn");
+  if (infoBtn) { showMovieInfo(infoBtn.dataset.id); return; }
+
+  const btn = e.target.closest("button");
+  if (!btn || !btn.dataset.action) return;
+  const id = btn.dataset.id;
+  const action = btn.dataset.action;
+
+  btn.disabled = true;
+  const prevText = btn.textContent;
+
+  try {
+    if (action === "tv") {
+      btn.textContent = "⏳";
+      const r = await call("play_on_tv", { movie_id: id, transcode: false });
+      if (r.ok) {
+        if (r.resumed_at) toast(`Продолжаю с ${r.resumed_at}`);
+        else toast("Отправлено на ТВ (напрямую)");
+      }
+      else toast(`Ошибка ТВ (${r.st1}/${r.st2})`);
+    } else if (action === "tvt") {
+      btn.textContent = "⏳";
+      const r = await call("play_on_tv", { movie_id: id, transcode: true });
+      if (r.ok) {
+        if (r.resumed_at) toast(`Продолжаю с ${r.resumed_at} (транскодинг)`);
+        else toast("Отправлено на ТВ (транскодинг)");
+      }
+      else toast(`Ошибка ТВ (${r.st1}/${r.st2})`);
+    } else if (action === "loc") {
+      await call("play_local", { movie_id: id });
+      toast("Открыто локально");
+    } else if (action === "cover") {
+      await uploadCover(id);
+    }
+  } catch (err) {
+    toast("Ошибка: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevText;
+  }
+});
+
+async function uploadCover(movieId) {
+  return new Promise((resolve, reject) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return resolve();
+      try {
+        const b64 = await resizeToBase64(file, 300, 450);
+        await call("set_poster_b64", { movie_id: movieId, data_b64: b64 });
+        toast("Обложка обновлена");
+        const card = document.querySelector(`.card[data-id="${movieId}"]`);
+        if (card) {
+          const p = await call("get_poster", { movie_id: movieId });
+          if (p && p.poster_b64) {
+            const img = card.querySelector(".poster");
+            const fb = card.querySelector(".fallback");
+            img.src = p.poster_b64;
+            img.style.display = "block";
+            if (fb) fb.style.display = "none";
+          }
+        }
+        resolve();
+      } catch (e) { reject(e); }
+    };
+    input.click();
+  });
+}
+
+function resizeToBase64(file, w, h) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+      const scale = Math.min(w / img.width, h / img.height);
+      const dw = img.width * scale, dh = img.height * scale;
+      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      resolve(canvas.toDataURL("image/jpeg", 0.8).split(",")[1]);
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+document.getElementById("q").addEventListener("input", () => {
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    lastQuery = document.getElementById("q").value.trim();
+    offset = 0;
+    loadMovies(0);
+  }, 300);
+});
+
+document.getElementById("btn-apply").onclick = () => {
+  genreFilter = document.getElementById("genre").value;
+  sortMode = document.getElementById("sort").value;
+  const yf = document.getElementById("year_from").value;
+  const yt = document.getElementById("year_to").value;
+  yearFrom = yf ? parseInt(yf) : null;
+  yearTo = yt ? parseInt(yt) : null;
+  offset = 0;
+  loadMovies(0);
+};
+
+document.getElementById("btn-reset").onclick = () => {
+  document.getElementById("q").value = "";
+  document.getElementById("genre").value = "";
+  document.getElementById("sort").value = "title_asc";
+  document.getElementById("year_from").value = "";
+  document.getElementById("year_to").value = "";
+  lastQuery = ""; genreFilter = ""; sortMode = "title_asc";
+  yearFrom = null; yearTo = null; offset = 0;
+  loadMovies(0);
+};
+
+document.getElementById("btn-refresh").onclick = () => loadMovies(offset);
+
+document.getElementById("btn-random").onclick = async () => {
+  const btn = document.getElementById("btn-random");
+  btn.disabled = true;
+  try {
+    const r = await call("get_random_movie", {});
+    if (r.ok && r.movie) {
+      toast(`Случайный: ${r.movie.title}`);
+      await call("play_on_tv", { movie_id: r.movie.id, transcode: true });
+    } else {
+      toast("Не удалось выбрать фильм");
+    }
+  } catch (e) { toast("Ошибка: " + e.message); }
+  finally { btn.disabled = false; }
+};
+
+document.getElementById("btn-pause").onclick = async () => {
+  try {
+    const r = await call("pause_tv", {});
+    if (r.ok) toast("Пауза");
+    else toast(`Ошибка: ${r.error || r.status}`);
+  } catch (e) { toast("Ошибка: " + e.message); }
+};
+
+document.getElementById("btn-stop").onclick = async () => {
+  try {
+    await call("stop_tv", {});
+    toast("Остановлено");
+  } catch (e) { toast("Ошибка: " + e.message); }
+};
+
+async function seekTv(position, label) {
+  try {
+    const r = await call("seek_tv", { position });
+    if (r.ok) toast(`${label}: ${r.target}`);
+    else toast(`Ошибка: ${r.error || r.status}`);
+  } catch (e) { toast("Ошибка: " + e.message); }
+}
+document.getElementById("btn-seek-back-10").onclick = () => seekTv("-10 секунд", "−10с");
+document.getElementById("btn-seek-fwd-10").onclick = () => seekTv("+10 секунд", "+10с");
+document.getElementById("btn-seek-back-60").onclick = () => seekTv("-1 минута", "−1м");
+document.getElementById("btn-seek-fwd-60").onclick = () => seekTv("+1 минута", "+1м");
+
+document.getElementById("btn-position").onclick = async () => {
+  try {
+    const r = await call("get_position", {});
+    if (r.ok && r.position_str) {
+      if (r.source === "tv" && r.duration_str) {
+        toast(`Сейчас ${r.position_str} / ${r.duration_str}`);
+      } else if (r.source === "saved") {
+        toast(`Сохранённая позиция: ${r.position_str}`);
+      } else {
+        toast("Позиция не определена");
+      }
+    } else {
+      toast("Не удалось получить позицию");
+    }
+  } catch (e) { toast("Ошибка: " + e.message); }
+};
+
+document.getElementById("prev").onclick = () => {
+  if (offset > 0) loadMovies(Math.max(0, offset - limit));
+};
+document.getElementById("next").onclick = () => {
+  if (offset + limit < total) loadMovies(offset + limit);
+};
+
+// === Автопоиск телевизоров (SSDP) + SOAP-проба + профили ===
+function renderTvDevices(devices, statusEl) {
+  if (!devices.length) {
+    statusEl.textContent = "Не найдено.";
+    return;
+  }
+  statusEl.textContent = `Найдено: ${devices.length}`;
+  const list = document.getElementById("tvlist");
+  list.innerHTML = "";
+  devices.forEach(d => {
+    const parts = { tv_ip: d.ip, tv_port: d.port, tv_control_path: d.control_url };
+    const el = document.createElement("div");
+    el.className = "tv-item";
+    el.innerHTML = `
+      <span class="name">📺 ${escapeHtml(d.name || d.ip)}${d.state ? ` <span style="opacity:.6;font-size:11px">(${escapeHtml(d.state)})</span>` : ""}</span>
+      <span class="url">${escapeHtml(d.ip)}:${d.port}${escapeHtml(d.control_url || "")}</span>
+      <button class="primary apply-tv">Применить</button>
+      <button class="scan save-profile">💾 В профили</button>
+    `;
+    el.querySelector(".apply-tv").onclick = async () => {
+      try {
+        await call("set_tv_settings", parts);
+        toast(`ТВ: ${parts.tv_ip}:${parts.tv_port}${parts.tv_control_path}`);
+        loadCurrentTv();
+      } catch (e) { toast("Ошибка: " + e.message); }
+    };
+    el.querySelector(".save-profile").onclick = async () => {
+      const name = await askText("Имя профиля", d.name || `${parts.tv_ip}:${parts.tv_port}`);
+      if (!name) return;
+      try {
+        const r = await call("save_tv_profile", {
+          name, tv_ip: parts.tv_ip, tv_port: parts.tv_port, tv_control_path: parts.tv_control_path
+        });
+        toast(`Профиль сохранён: ${r.id}`);
+        loadProfiles();
+      } catch (e) { toast("Ошибка: " + e.message); }
+    };
+    list.appendChild(el);
+  });
+}
+
+document.getElementById("btn-discover").onclick = async () => {
+  const btn = document.getElementById("btn-discover");
+  const st = document.getElementById("discover-status");
+  btn.disabled = true;
+  st.textContent = "Ищу DLNA-устройства (SSDP)…";
+  document.getElementById("tvlist").innerHTML = "";
+  try {
+    const r = await call("discover_tvs", {});
+    renderTvDevices((r && r.devices) || [], st);
+  } catch (e) {
+    st.textContent = "Ошибка: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+document.getElementById("btn-probe").onclick = async () => {
+  const ip = document.getElementById("probe-ip").value.trim();
+  if (!ip) return;
+  const btn = document.getElementById("btn-probe");
+  const st = document.getElementById("probe-status");
+  btn.disabled = true;
+  st.textContent = "Проверяю (SOAP GetTransportInfo)…";
+  document.getElementById("tvlist").innerHTML = "";
+  try {
+    const r = await call("probe_tv", { ip });
+    renderTvDevices((r && r.devices) || [], st);
+    if (r && r.devices && r.devices.length === 0) {
+      st.textContent = `Не найдено на ${ip}. Порты: ${(r.ports || []).join(", ")}. Смотрите last_cast.log.`;
+    }
+  } catch (e) {
+    st.textContent = "Ошибка: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+async function loadCurrentTv() {
+  const el = document.getElementById("tvlist");
+  if (el && !el.children.length) {
+    el.innerHTML = `<div class="tv-item"><span class="name" style="opacity:.6">Текущий ТВ задаётся в настройках плагина (tv_ip / tv_port / tv_control_path). Нажмите «Найти телевизоры» (SSDP) или «Проверить по IP» (SOAP) для автоподбора.</span></div>`;
+  }
+  loadProfiles();
+}
+
+async function loadProfiles() {
+  const container = document.getElementById("profilelist");
+  container.innerHTML = "Загрузка…";
+  try {
+    const data = await call("list_tv_profiles", {});
+    const items = data.items || [];
+    if (!items.length) {
+      container.innerHTML = "<p style='opacity:0.6'>Профилей нет. Найдите ТВ и нажмите «💾 В профили» или «Сохранить текущий как профиль».</p>";
+      return;
+    }
+    container.innerHTML = "";
+    items.forEach(p => {
+      const el = document.createElement("div");
+      el.className = "tv-item" + (p.active ? " active" : "");
+      el.innerHTML = `
+        <span class="name">${p.active ? '<span class="badge-active">активен</span> ' : ""}📺 ${escapeHtml(p.name || p.id)}</span>
+        <span class="url">${escapeHtml(p.tv_ip || "?")}:${p.tv_port || "?"}${escapeHtml(p.tv_control_path || "")}</span>
+        <button class="primary activate">Активировать</button>
+        <button class="danger del">Удалить</button>
+      `;
+      el.querySelector(".activate").onclick = async () => {
+        try {
+          await call("activate_tv_profile", { profile_id: p.id });
+          toast(`Активен: ${p.name || p.id}`);
+          loadProfiles();
+        } catch (e) { toast("Ошибка: " + e.message); }
+      };
+      el.querySelector(".del").onclick = async () => {
+        const ok = await askConfirm("Удалить профиль?", `Профиль «${p.name || p.id}» будет удалён.`);
+        if (!ok) return;
+        try {
+          await call("delete_tv_profile", { profile_id: p.id });
+          toast("Профиль удалён");
+          loadProfiles();
+        } catch (e) { toast("Ошибка: " + e.message); }
+      };
+      container.appendChild(el);
+    });
+  } catch (e) {
+    container.innerHTML = `<p style="color:#e74c3c">Ошибка: ${escapeHtml(e.message)}</p>`;
+  }
+}
+
+document.getElementById("btn-save-profile").onclick = async () => {
+  const name = await askText("Имя профиля (текущие настройки ТВ)", "");
+  if (!name) return;
+  try {
+    const cur = await call("list_tv_profiles", {});
+    const current = cur.current || {};
+    if (!current.tv_ip) {
+      toast("Текущий IP ТВ неизвестен. Сначала найдите ТВ или примените профиль.");
+      return;
+    }
+    const r = await call("save_tv_profile", {
+      name,
+      tv_ip: current.tv_ip,
+      tv_port: current.tv_port,
+      tv_control_path: current.tv_control_path
+    });
+    toast(`Профиль сохранён: ${r.id}`);
+    loadProfiles();
+  } catch (e) { toast("Ошибка: " + e.message); }
+};
+
+// === Ресурсы ===
+const eye = document.getElementById("eye"), rpass = document.getElementById("rpass");
+eye.onclick = () => {
+  rpass.type = rpass.type === "password" ? "text" : "password";
+  eye.textContent = rpass.type === "password" ? "👁" : "🙈";
+};
+
+async function loadResources() {
+  const container = document.getElementById("reslist");
+  container.innerHTML = "Загрузка...";
+  try {
+    const data = await call("list_resources", {});
+    const items = data.items || [];
+    if (!items.length) {
+      container.innerHTML = "<p style='opacity:0.6'>Нет добавленных ресурсов.</p>";
+      return;
+    }
+    container.innerHTML = "";
+    items.forEach(r => {
+      const el = document.createElement("div");
+      el.className = "res-item";
+      const pwMask = r.password ? "•".repeat(Math.min(r.password.length, 12)) : "—";
+      el.innerHTML = `
+        <span class="path">${escapeHtml(r.path)}</span>
+        <span class="pw" data-real="${escapeHtml(r.password || "")}" data-shown="0">${pwMask}</span>
+        <button class="eye-btn" title="Показать пароль">👁</button>
+        <button data-id="${r.id}" data-action="scan" class="scan">Сканировать</button>
+        <button data-id="${r.id}" data-action="toggle">${r.enabled ? "Вкл" : "Выкл"}</button>
+        <button data-id="${r.id}" data-action="remove" class="danger">Удалить</button>
+      `;
+      container.appendChild(el);
+    });
+    container.querySelectorAll(".eye-btn").forEach(b => b.onclick = () => {
+      const span = b.previousElementSibling;
+      if (span.dataset.shown === "1") {
+        span.textContent = span.dataset.real ? "•".repeat(Math.min(span.dataset.real.length, 12)) : "—";
+        span.dataset.shown = "0"; b.textContent = "👁";
+      } else {
+        span.textContent = span.dataset.real || "—";
+        span.dataset.shown = "1"; b.textContent = "🙈";
+      }
+    });
+    container.querySelectorAll("button[data-action]").forEach(btn => {
+      btn.onclick = async () => {
+        const id = btn.dataset.id;
+        try {
+          if (btn.dataset.action === "remove") {
+            const ok = await askConfirm("Удалить ресурс?", "Ресурс и его фильмы будут удалены из индекса.");
+            if (!ok) return;
+            await call("remove_resource", { resource_id: id });
+            toast("Ресурс удалён");
+            loadResources();
+          } else if (btn.dataset.action === "toggle") {
+            const isEnabled = btn.textContent === "Вкл";
+            await call("toggle_resource", { resource_id: id, enabled: !isEnabled });
+            loadResources();
+          } else if (btn.dataset.action === "scan") {
+            await call("rescan", { resource_id: id });
+            toast("Сканирование запущено");
+            pollScanStatus();
+          }
+        } catch (e) { toast("Ошибка: " + e.message); }
+      };
+    });
+  } catch (e) {
+    container.innerHTML = `<p style="color:#e74c3c">Ошибка: ${escapeHtml(e.message)}</p>`;
+  }
+}
+
+document.getElementById("btn-add-resource").onclick = async () => {
+  const path = document.getElementById("rpath").value.trim();
+  if (!path) return;
+  try {
+    const r = await call("add_resource", {
+      path,
+      username: document.getElementById("ruser").value.trim() || null,
+      password: rpass.value || null,
+    });
+    toast("Ресурс добавлен");
+    document.getElementById("rpath").value = "";
+    document.getElementById("ruser").value = "";
+    rpass.value = "";
+    loadResources();
+    await call("rescan", { resource_id: r.id });
+    pollScanStatus();
+  } catch (e) { toast("Ошибка: " + e.message); }
+};
+
+async function pollScanStatus() {
+  if (scanPollTimer) clearInterval(scanPollTimer);
+  scanPollTimer = setInterval(async () => {
+    try {
+      const s = await call("scan_status", {});
+      if (s.running) {
+        progressWrap.classList.remove("hidden");
+        progressText.textContent = `Сканирование: найдено ${s.scanned || 0}`;
+        progressFill.style.width = "60%";
+      } else if (s.poster_running) {
+        progressWrap.classList.remove("hidden");
+        const pct = s.poster_total > 0 ? Math.round((s.poster_done || 0) * 100 / s.poster_total) : 0;
+        progressText.textContent = `Постеры: ${s.poster_done || 0} / ${s.poster_total || 0}`;
+        progressFill.style.width = pct + "%";
+      } else {
+        clearInterval(scanPollTimer); scanPollTimer = null;
+        progressWrap.classList.add("hidden");
+        toast("Сканирование завершено");
+        loadMovies(0); loadResources();
+      }
+    } catch (e) {
+      clearInterval(scanPollTimer); scanPollTimer = null;
+    }
+  }, 1000);
+}
+
+loadMovies(0);
+loadCurrentTv();
+</script>
+</body>
+</html>

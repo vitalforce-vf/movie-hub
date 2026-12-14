@@ -1,0 +1,189 @@
+{
+  "id": "movie-hub",
+  "name": "Домашний кинотеатр",
+  "icon": "🎬",
+  "color": "#6C5CE7",
+  "category": "Дом",
+  "tagline": "Фильмы с SMB и локальных папок — на компьютере и на телевизоре",
+  "description": "Собирает фильмы из локальных и сетевых папок, кеширует постеры, показывает сеткой, сортирует по алфавиту/году/размеру, фильтрует по году и жанру, отправляет на телевизор по DLNA, управляет воспроизведением (пауза, перемотка, громкость, стоп), возобновляет с места остановки, показывает информацию с Кинопоиска, поддерживает DVD-структуру и BDMV. Умеет автоматически находить DLNA-устройства в сети (SSDP), проверять ТВ по IP через SOAP-пробу и хранить несколько профилей ТВ.",
+  "version": "4.3b",
+  "author": "VitalForce",
+  "skills": ["movie-hub"],
+  "phrases": [
+    "Включи фильм Последний богатырь",
+    "Включи фильм Морозко с начала",
+    "Пауза",
+    "Продолжи",
+    "Промотай 10 минут",
+    "Промотай назад на 5 секунд",
+    "Громче",
+    "Тише",
+    "Стоп",
+    "На чём я остановился на фильме Морозко?",
+    "Покажи мои фильмы",
+    "Найди комедии",
+    "Какие фильмы у меня есть за 2000 год?",
+    "Включи случайный фильм на телевизоре",
+    "Что за фильм Матрица?",
+    "Найди телевизоры в сети",
+    "Проверь телевизор по IP"
+  ],
+  "uses": [
+    "list_movies", "get_poster", "set_poster_b64", "get_movie_info",
+    "play_on_tv", "play_local", "pause_tv", "resume_tv", "seek_tv",
+    "volume_tv", "get_volume_tv", "get_position", "clear_position", "stop_tv",
+    "rescan", "scan_status", "get_random_movie", "get_audio_streams",
+    "discover_tvs", "probe_tv", "set_tv_settings",
+    "list_tv_profiles", "save_tv_profile", "activate_tv_profile", "delete_tv_profile",
+    "list_resources", "add_resource", "remove_resource", "toggle_resource"
+  ],
+  "settings": [
+    { "key": "ffmpeg_path", "label": "Папка с ffmpeg (если не встроенный)", "type": "text", "default": "" },
+    { "key": "tv_ip", "label": "IP телевизора", "type": "text", "default": "192.168.88.32", "required": true },
+    { "key": "tv_port", "label": "Порт управления ТВ", "type": "number", "default": 7676 },
+    { "key": "tv_control_path", "label": "Путь AVTransport", "type": "text", "default": "/smp_26_" },
+    { "key": "http_port", "label": "Порт раздачи видео", "type": "number", "default": 8765 },
+    { "key": "max_width", "label": "Макс. ширина при транскодинге", "type": "number", "default": 1280 },
+    { "key": "video_bitrate", "label": "Битрейт видео (Мбит/с)", "type": "number", "default": 4 },
+    { "key": "ram_disk", "label": "RAM-диск для транскодинга", "type": "text", "default": "R:\\" },
+    { "key": "idle_timeout_seconds", "label": "Удалять .ts при бездействии (сек)", "type": "number", "default": 300 },
+    { "key": "max_ts_gb", "label": "Макс. размер .ts (ГБ)", "type": "number", "default": 4 },
+    { "key": "show_year", "label": "Показывать год в названии", "type": "toggle", "default": false },
+    { "key": "auto_resume", "label": "Возобновлять с места остановки", "type": "toggle", "default": true },
+    { "key": "kinopoisk_api_key", "label": "API-ключ Кинопоиска (kinopoiskapiunofficial.tech)", "type": "text", "default": "362c2b57-25fa-431c-bd56-a22917d986db1" }
+  ],
+  "mcp": {
+    "movies": { "type": "stdio", "command": "{python}", "args": ["{plugin_dir}/server.py"] }
+  },
+  "ui": {
+    "page_title": "Кинотеатр",
+    "folder": "Кино",
+    "tools": {
+      "list_movies": {
+        "title": "Список фильмов", "button": "Показать",
+        "fields": {
+          "query": { "label": "Поиск (с начала названия)", "kind": "text" },
+          "sort": { "label": "Сортировка", "kind": "text", "placeholder": "title_asc, year_desc, size_desc" },
+          "year_from": { "label": "Год от", "kind": "text" },
+          "year_to": { "label": "Год до", "kind": "text" },
+          "genre": { "label": "Жанр", "kind": "text" }
+        }
+      },
+      "get_poster": { "title": "Постер", "hidden": true },
+      "set_poster_b64": { "title": "Загрузить постер", "hidden": true },
+      "get_movie_info": {
+        "title": "Информация о фильме", "button": "Показать",
+        "fields": { "movie_id": { "label": "ID фильма", "kind": "text" } }
+      },
+      "get_audio_streams": {
+        "title": "Аудиодорожки", "button": "Показать",
+        "fields": { "movie_id": { "label": "ID фильма", "kind": "text" } }
+      },
+      "play_on_tv": {
+        "title": "Играть на ТВ", "button": "Играть",
+        "fields": {
+          "movie_id": { "label": "Фильм", "kind": "text" },
+          "transcode": { "label": "Транскодинг", "kind": "toggle", "default": false },
+          "audio_index": { "label": "Аудиодорожка (0,1,...)", "kind": "text" },
+          "from_start": { "label": "С начала", "kind": "toggle", "default": false }
+        }
+      },
+      "play_local": {
+        "title": "Играть локально", "button": "Открыть",
+        "fields": { "movie_id": { "label": "Фильм", "kind": "text" } }
+      },
+      "pause_tv": { "title": "Пауза", "button": "Пауза" },
+      "resume_tv": { "title": "Продолжить", "button": "Продолжить" },
+      "seek_tv": {
+        "title": "Перемотка", "button": "Перемотать",
+        "fields": { "position": { "label": "Куда (1:25:00 / +10 минут / -30 секунд)", "kind": "text" } }
+      },
+      "volume_tv": {
+        "title": "Громкость", "button": "Установить",
+        "fields": { "level": { "label": "0-100", "kind": "text" } }
+      },
+      "get_volume_tv": { "title": "Текущая громкость", "button": "Показать" },
+      "get_position": {
+        "title": "Позиция фильма", "button": "Показать",
+        "fields": { "movie_id": { "label": "ID фильма (пусто — текущая на ТВ)", "kind": "text" } }
+      },
+      "clear_position": {
+        "title": "Сбросить позицию", "button": "Сбросить",
+        "fields": { "movie_id": { "label": "ID фильма", "kind": "text" } }
+      },
+      "stop_tv": { "title": "Стоп на ТВ", "button": "Стоп" },
+      "get_random_movie": { "title": "Случайный фильм", "button": "🎲 Случайный" },
+      "rescan": {
+        "title": "Пересканировать", "button": "Сканировать",
+        "fields": { "resource_id": { "label": "ID (пусто — все)", "kind": "text" } }
+      },
+      "scan_status": { "title": "Статус сканирования", "button": "Показать" },
+      "discover_tvs": {
+        "title": "Найти телевизоры", "hint": "Автопоиск DLNA-устройств в сети (SSDP)", "button": "Найти"
+      },
+      "probe_tv": {
+        "title": "Проверить ТВ по IP", "hint": "SOAP-проба GetTransportInfo по IP (для Tizen, где SSDP закрыт)", "button": "Проверить",
+        "fields": {
+          "ip": { "label": "IP", "kind": "text" },
+          "ports": { "label": "Порты (через запятую, опционально)", "kind": "text" }
+        }
+      },
+      "set_tv_settings": {
+        "title": "Применить ТВ", "hint": "Сохранить IP/порт/путь найденного устройства", "button": "Применить",
+        "fields": {
+          "tv_ip": { "label": "IP", "kind": "text" },
+          "tv_port": { "label": "Порт", "kind": "text" },
+          "tv_control_path": { "label": "Путь AVTransport", "kind": "text" }
+        }
+      },
+      "list_tv_profiles": { "title": "Профили ТВ", "button": "Показать" },
+      "save_tv_profile": {
+        "title": "Сохранить профиль ТВ", "button": "Сохранить",
+        "fields": {
+          "name": { "label": "Имя", "kind": "text" },
+          "tv_ip": { "label": "IP", "kind": "text" },
+          "tv_port": { "label": "Порт", "kind": "text" },
+          "tv_control_path": { "label": "Путь AVTransport", "kind": "text" }
+        }
+      },
+      "activate_tv_profile": {
+        "title": "Активировать профиль", "button": "Активировать",
+        "fields": { "profile_id": { "label": "ID профиля", "kind": "text" } }
+      },
+      "delete_tv_profile": {
+        "title": "Удалить профиль", "button": "Удалить",
+        "fields": { "profile_id": { "label": "ID профиля", "kind": "text" } }
+      },
+      "list_resources": { "title": "Ресурсы", "button": "Показать" },
+      "add_resource": {
+        "title": "Добавить папку", "button": "Добавить",
+        "fields": {
+          "path": { "label": "Путь (локальный или UNC)", "kind": "text" },
+          "username": { "label": "Логин", "kind": "text" },
+          "password": { "label": "Пароль", "kind": "password" }
+        }
+      },
+      "remove_resource": {
+        "title": "Удалить ресурс", "button": "Удалить",
+        "fields": { "resource_id": { "label": "ID", "kind": "text" } }
+      },
+      "toggle_resource": {
+        "title": "Вкл/выкл ресурс", "button": "Переключить",
+        "fields": {
+          "resource_id": { "label": "ID", "kind": "text" },
+          "enabled": { "label": "Включён (true/false)", "kind": "text" }
+        }
+      }
+    },
+    "asks": [
+      { "title": "Найти фильм", "say": "Найди фильм {q}", "fields": { "q": "Название" } },
+      { "title": "Фильмы за год", "say": "Покажи фильмы за {year} год", "fields": { "year": "Год" } },
+      { "title": "Фильмы по жанру", "say": "Покажи фильмы жанра {genre}", "fields": { "genre": "Жанр" } },
+      { "title": "Случайный фильм", "say": "Включи случайный фильм на телевизоре" },
+      { "title": "Информация о фильме", "say": "Что за фильм {title}?", "fields": { "title": "Название" } },
+      { "title": "С начала", "say": "Включи фильм {title} с начала", "fields": { "title": "Название" } },
+      { "title": "Найти телевизоры", "say": "Найди телевизоры в сети" },
+      { "title": "Проверить телевизор", "say": "Проверь телевизор по IP {ip}", "fields": { "ip": "IP" } }
+    ]
+  }
+}
