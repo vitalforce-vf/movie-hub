@@ -54,12 +54,12 @@ SSDP → прямое чтение XML-описания → HTTP-перебор 
 
 Ищите в выводе одну из строк:
 
-&#x20;   ✅ AVTransport control URL: http://ВАШ IP ТЕЛЕВИЗОРА:7676/smp\_26\_
+&#x20;   ✅ AVTransport control URL: http:// ВАШ IP ТЕЛЕВИЗОРА:7676/smp\_26\_
 
-&#x20;   ✅ RenderingControl control URL: http://ВАШ IP ТЕЛЕВИЗОРА:7676/smp\_20\_
+&#x20;   ✅ RenderingControl control URL: http:// ВАШ IP ТЕЛЕВИЗОРА:7676/smp\_20\_
 
-&#x20;   ✅ AVTransport control URL: http://ВАШ IP ТЕЛЕВИЗОРА:9197/upnp/control/AVTransport1
-    ✅ AVTransport control URL (рабочий): http://ВАШ IP ТЕЛЕВИЗОРА:9197/upnp/control/AVTransport1
+&#x20;   ✅ AVTransport control URL: http:// ВАШ IP ТЕЛЕВИЗОРА:9197/upnp/control/AVTransport1
+    ✅ AVTransport control URL (рабочий): http:// ВАШ IP ТЕЛЕВИЗОРА:9197/upnp/control/AVTransport1
 
 
 Первая — из XML-описания (шаг 2). Вторая — подтверждена SOAP-запросом (шаг 4),
